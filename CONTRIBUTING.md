@@ -50,8 +50,9 @@ streamlit run app.py
 
 The app runs in demo mode by default: a local SQLite database with sample
 quizzes, so you never need a password or a database server to develop
-(demo mode itself arrives with issue #2). The deployed app reads its
-`DATABASE_URL` from Streamlit Secrets.
+(demo mode itself arrives with issue #2). Online deployment is out of
+scope for this release, so demo mode is also how the app is run for the
+mid-term check and the final demonstration.
 
 Never commit secrets or local data. `.streamlit/secrets.toml`, `*.db`,
 and `.env` are listed in `.gitignore`; if you need a new secret, add its
@@ -116,8 +117,7 @@ Three conventions are easy to get wrong:
 4. Run `pytest` before you push.
 5. Open a pull request, fill in the template, and request the reviewer
    assigned to your issue. Move the card to In review.
-6. After it is merged, move the card to Done. Once deployment is set up in
-   #14, also check the deployed app if your change is visible there.
+6. After it is merged, move the card to Done.
 
 ## Pull requests
 
@@ -129,14 +129,14 @@ Three conventions are easy to get wrong:
 - Write `Closes #12` in the description only when merging the pull request
   really finishes that issue. Otherwise write `Refs #12`.
 - `main` is protected. Nothing is pushed to it directly, and one approval is
-  required before a squash merge. Once CI is added in #8, a green run is
-  required as well, and a red one blocks the merge.
+  required before a squash merge. CI runs `pytest` on every pull request;
+  do not merge on a red run.
 - Resolve every review comment before merging. If you push changes after
   an approval, ask your reviewer to approve again.
-- `main` is also what gets deployed, so a merge is a release. If a merge
-  turns out to be wrong, revert the pull request rather than patching over
-  it in a hurry. Reverting code does not undo data already written to the
-  deployed database.
+- A merge to `main` is what the rest of the team works from, so treat it
+  as a release. If a merge turns out to be wrong, revert the pull request
+  rather than patching over it in a hurry. Reverting code does not undo
+  data already written to a database.
 
 ## Reviewing
 
