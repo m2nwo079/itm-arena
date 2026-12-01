@@ -73,14 +73,15 @@ def enter(
             ensure_not_locked(state, now)
         except AccountLockedError:
             return EntryResult(EntryStatus.LOCKED, locked_until=state.locked_until)
+        # Any lock time left here has already expired, so drop it before saving
+        state = LoginState(state.failed_attempts, None)
 
         try:
             verify_pin(pin, user.pin_salt, user.pin_hash)
         except InvalidPinError:
             new_state = register_failure(state, now)
             _save_login_state(user, new_state)
-            # register_failure keeps an expired lock time, so compare with now
-            if new_state.locked_until is not None and now < new_state.locked_until:
+            if new_state.locked_until is not None:
                 return EntryResult(
                     EntryStatus.LOCKED, locked_until=new_state.locked_until
                 )
