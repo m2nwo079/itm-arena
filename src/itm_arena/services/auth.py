@@ -81,7 +81,6 @@ def enter(
         except InvalidPinError:
             new_state = register_failure(state, now)
             _save_login_state(user, new_state)
-            # register_failure keeps an expired lock time, so compare with now
             if new_state.locked_until is not None:
                 return EntryResult(
                     EntryStatus.LOCKED, locked_until=new_state.locked_until
