@@ -78,6 +78,7 @@ def test_wrong_pin_shows_error(app):
         "Incorrect PIN. If this is your first visit, "
         "this nickname is already taken; please choose another one."
     ]
+    assert "user_id" not in app.session_state
 
 
 def test_fifth_wrong_pin_shows_lock_message(app):
@@ -91,6 +92,7 @@ def test_fifth_wrong_pin_shows_lock_message(app):
         "Too many failed attempts. Try again in 10 minute(s)."
     ]
 
+
 def test_spaces_around_the_nickname_are_ignored(app):
     submit(app, " Minwoo ", "1234")
     assert app.session_state["nickname"] == "Minwoo"
@@ -99,6 +101,7 @@ def test_spaces_around_the_nickname_are_ignored(app):
     submit(app, "Minwoo  ", "1234")
 
     assert app.session_state["nickname"] == "Minwoo"
+    
 
 def test_logout_returns_to_entry_screen(app):
     submit(app, "Minwoo", "1234")
