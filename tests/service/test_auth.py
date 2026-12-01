@@ -169,4 +169,7 @@ def test_wrong_pin_after_lock_expires_starts_a_new_count(factory):
     result = enter(factory, "Minwoo", WRONG_PIN, NOW + LOCK_DURATION)
 
     assert result.status is EntryStatus.WRONG_PIN
-    assert read_user(factory, "minwoo").failed_attempts == 1
+    user = read_user(factory, "minwoo")
+    assert user.failed_attempts == 1
+    # An expired lock time must not stay in the row
+    assert user.locked_until is None
