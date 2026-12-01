@@ -11,7 +11,7 @@ from itm_arena.db.session import (
 from itm_arena.domain.errors import HiddenQuizError
 from itm_arena.domain.types import QuestionDraft, QuizDraft
 from itm_arena.services.moderation import report_quiz, set_hidden_by_owner
-from itm_arena.services.ranking import quiz_ranking
+from itm_arena.services.ranking import my_quiz, quiz_ranking
 
 
 @pytest.fixture
@@ -54,6 +54,8 @@ def quiz(factory):
     owner = add_user(factory, "Owner")
     return owner, add_quiz(factory, owner)
 
+
+### about quiz_ranking
 
 def test_scores_are_ordered_and_a_tie_shares_a_rank(factory, quiz):
     _, quiz_id = quiz
@@ -117,3 +119,53 @@ def test_the_ranking_comes_back_when_the_owner_shows_the_quiz(factory, quiz):
     set_hidden_by_owner(factory, quiz_id, owner, False)
 
     assert [entry.score for entry in quiz_ranking(factory, quiz_id)] == [8]
+
+
+### about my_quiz
+
+def test_a_user_who_has_not_made_a_quiz_gets_nothing(factory):
+    assert my_quiz(factory, add_user(factory, "Nobody")) is None
+
+
+def test_someone_elses_quiz_is_not_mine(factory, quiz):
+    stranger = add_user(factory, "Stranger")
+
+    assert my_quiz(factory, stranger) is None
+
+
+def test_my_quiz_carries_its_title_and_counts(factory, quiz):
+    owner, quiz_id = quiz
+    solve(factory, quiz_id, "Ara", 7)
+    solve(factory, quiz_id, "Bora", 3)
+
+    view = my_quiz(factory, owner)
+
+    assert view.quiz_id == quiz_id
+    assert view.title == "quiz"
+    assert view.attempt_count == 2
+    assert view.report_count == 0
+    assert view.hidden_by_owner is False
+    assert view.hidden_by_reports is False
+
+
+def test_a_quiz_the_owner_hid_still_comes_back(factory, quiz):
+    owner, quiz_id = quiz
+    set_hidden_by_owner(factory, quiz_id, owner, True)
+
+    view = my_quiz(factory, owner)
+
+    # Otherwise the owner could never show it again
+    assert view.hidden_by_owner is True
+    assert view.hidden_by_reports is False
+
+
+def test_reports_show_up_as_the_reason_it_is_hidden(factory, quiz):
+    owner, quiz_id = quiz
+    for number in range(3):
+        report_quiz(factory, quiz_id, add_user(factory, f"Rep{number}"))
+
+    view = my_quiz(factory, owner)
+
+    assert view.report_count == 3
+    assert view.hidden_by_reports is True
+    assert view.hidden_by_owner is False
