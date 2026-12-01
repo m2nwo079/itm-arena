@@ -9,6 +9,7 @@ import streamlit as st
 
 from itm_arena.ui.current_user import current_user, log_out
 from itm_arena.ui.entry import render_entry
+from itm_arena.ui.navigation import build_pages
 from itm_arena.ui.resources import database_url, get_session_factory
 
 st.set_page_config(page_title="ITM Arena")
@@ -25,4 +26,4 @@ else:
         if st.button("Log out", key="logout"):
             log_out()
             st.rerun()
-    st.write(f"Welcome, {user.nickname}.")
+    st.navigation(build_pages(factory, user)).run()
