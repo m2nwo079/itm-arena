@@ -62,3 +62,15 @@ class GradeResult:
     score: int
     # question_id -> True if the submitted answer was correct
     correct_by_question: dict[int, bool]
+
+
+@dataclass(frozen=True)
+class MyQuizView:
+    # The owner's own quiz as the management screen shows it (#13)
+    quiz_id: int
+    title: str
+    hidden_by_owner: bool
+    # Hidden after three reports, which the owner cannot undo
+    hidden_by_reports: bool
+    report_count: int
+    attempt_count: int
