@@ -27,7 +27,8 @@ def render_entry(factory: sessionmaker[Session]) -> None:
         return
 
     now = datetime.now(timezone.utc)
-    result = enter(factory, nickname, pin, now)
+    # Spaces around a nickname are a typing slip, not part of the name (#32 review)
+    result = enter(factory, nickname.strip(), pin, now)
     if result.status in (EntryStatus.CREATED, EntryStatus.LOGGED_IN):
         log_in(result.user_id, result.nickname)
         st.rerun()
@@ -39,7 +40,10 @@ def _show_failure(result: EntryResult, now: datetime) -> None:
         for error in result.errors:
             st.error(error.message)
     elif result.status is EntryStatus.WRONG_PIN:
-        st.error("Incorrect PIN.")
+        st.error(
+            "Incorrect PIN. If this is your first visit, "
+            "this nickname is already taken; please choose another one."
+        )
     elif result.status is EntryStatus.LOCKED:
         st.error(
             "Too many failed attempts. "
