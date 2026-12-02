@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from itm_arena.db.models import Attempt
+from itm_arena.db.models import Attempt, Quiz
 from itm_arena.db.repository import QuizRepository
 from itm_arena.db.session import (
     create_session_factory,
@@ -14,6 +14,7 @@ from itm_arena.db.session import (
 )
 from itm_arena.domain.types import QuestionDraft, QuizDraft
 from itm_arena.services.auth import enter
+from itm_arena.services.moderation import report_quiz
 from itm_arena.ui.resources import DATABASE_URL_ENV
 from itm_arena.ui.selection import SELECTED_QUIZ_KEY
 
@@ -52,6 +53,11 @@ def log_in_as(nickname):
     at.button(key="entry_submit").click()
     at.run()
     return at
+
+
+def report_count(factory, quiz_id):
+    with factory() as session:
+        return session.get(Quiz, quiz_id).report_count
 
 
 def button_keys(at):
@@ -107,3 +113,63 @@ def test_buttons_open_the_screen_for_that_quiz(factory, button, header):
     assert not at.exception
     assert at.session_state[SELECTED_QUIZ_KEY] == quiz
     assert [item.value for item in at.header] == [header]
+
+
+def test_own_quiz_has_no_report_button(factory):
+    minwoo = add_user(factory, "Minwoo")
+    own = add_quiz(factory, minwoo, "Quiz about Minwoo")
+
+    at = log_in_as("Minwoo")
+
+    assert f"quiz_list_report_{own}" not in button_keys(at)
+
+
+def test_report_needs_confirmation_and_then_marks_the_quiz(factory):
+    add_user(factory, "Minwoo")
+    byunghwa = add_user(factory, "Byunghwa")
+    quiz = add_quiz(factory, byunghwa, "Quiz about Byunghwa")
+    at = log_in_as("Minwoo")
+
+    at.button(key=f"quiz_list_report_{quiz}").click().run()
+
+    assert len(at.warning) == 1
+    assert report_count(factory, quiz) == 0
+
+    at.button(key=f"quiz_list_confirm_{quiz}").click().run()
+
+    assert not at.exception
+    assert [item.value for item in at.success] == ["Thank you. The quiz has been reported."]
+    assert report_count(factory, quiz) == 1
+    assert "Reported" in [caption.value for caption in at.caption]
+    assert f"quiz_list_report_{quiz}" not in button_keys(at)
+
+
+def test_cancel_does_not_report(factory):
+    add_user(factory, "Minwoo")
+    byunghwa = add_user(factory, "Byunghwa")
+    quiz = add_quiz(factory, byunghwa, "Quiz about Byunghwa")
+    at = log_in_as("Minwoo")
+
+    at.button(key=f"quiz_list_report_{quiz}").click().run()
+    at.button(key=f"quiz_list_cancel_{quiz}").click().run()
+
+    assert report_count(factory, quiz) == 0
+    assert len(at.warning) == 0
+    assert f"quiz_list_report_{quiz}" in button_keys(at)
+
+
+def test_third_report_hides_the_quiz_from_the_list(factory):
+    byunghwa = add_user(factory, "Byunghwa")
+    quiz = add_quiz(factory, byunghwa, "Quiz about Byunghwa")
+    for name in ["Mingyu", "Seokhyun"]:
+        report_quiz(factory, quiz, add_user(factory, name))
+    add_user(factory, "Minwoo")
+    at = log_in_as("Minwoo")
+
+    at.button(key=f"quiz_list_report_{quiz}").click().run()
+    at.button(key=f"quiz_list_confirm_{quiz}").click().run()
+
+    assert not at.exception
+    assert [info.value for info in at.info] == [
+        "No quizzes yet. Be the first to make one in Make my quiz."
+    ]

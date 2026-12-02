@@ -9,7 +9,7 @@ from itm_arena.db.session import (
     session_scope,
 )
 from itm_arena.domain.types import QuestionDraft, QuizDraft
-from itm_arena.services.moderation import set_hidden_by_owner
+from itm_arena.services.moderation import report_quiz, set_hidden_by_owner
 from itm_arena.services.quiz_list import QuizListRow, list_quiz_rows
 
 
@@ -60,9 +60,9 @@ def test_rows_are_newest_first_and_marked_for_the_viewer(factory, people):
     rows = list_quiz_rows(factory, people["Minwoo"])
 
     assert rows == [
-        QuizListRow(fresh, "Quiz about Mingyu", is_own=False, solved=False),
-        QuizListRow(solved, "Quiz about Byunghwa", is_own=False, solved=True),
-        QuizListRow(own, "Quiz about Minwoo", is_own=True, solved=False),
+        QuizListRow(fresh, "Quiz about Mingyu", is_own=False, solved=False, reported=False),
+        QuizListRow(solved, "Quiz about Byunghwa", is_own=False, solved=True, reported=False),
+        QuizListRow(own, "Quiz about Minwoo", is_own=True, solved=False, reported=False),
     ]
 
 
@@ -85,3 +85,14 @@ def test_hidden_quizzes_are_not_listed(factory, people):
     rows = list_quiz_rows(factory, people["Mingyu"])
 
     assert [row.title for row in rows] == ["Quiz about Minwoo"]
+
+
+def test_reported_mark_depends_on_who_reported(factory, people):
+    quiz = add_quiz(factory, people["Byunghwa"], "Quiz about Byunghwa")
+    report_quiz(factory, quiz, people["Minwoo"])
+
+    [reporter_view] = list_quiz_rows(factory, people["Minwoo"])
+    [other_view] = list_quiz_rows(factory, people["Mingyu"])
+
+    assert reporter_view.reported is True
+    assert other_view.reported is False
