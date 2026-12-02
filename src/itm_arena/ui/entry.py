@@ -18,7 +18,7 @@ def render_entry(factory: sessionmaker[Session]) -> None:
         nickname = st.text_input(
             "Nickname",
             key="entry_nickname",
-            help="2 to 12 Korean letters, English letters, or digits. It cannot be changed later.",
+            help="2 to 12 complete Korean syllables (such as 가, not ㄱ), English letters, or digits. It cannot be changed later.",
         )
         pin = st.text_input("PIN", key="entry_pin", type="password", max_chars=4, help="4 digits")
         submitted = st.form_submit_button("Enter", key="entry_submit")
@@ -32,6 +32,7 @@ def render_entry(factory: sessionmaker[Session]) -> None:
     if result.status in (EntryStatus.CREATED, EntryStatus.LOGGED_IN):
         log_in(result.user_id, result.nickname)
         st.rerun()
+        return
     _show_failure(result, now)
 
 
