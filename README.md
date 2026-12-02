@@ -83,6 +83,8 @@ ITM Arena is in early development.
 - Tests run locally with pytest. Automated checks with GitHub Actions are
   not set up yet (#8).
 - The online version is not deployed yet (#14).
+- If two people sign up with the same nickname at the same moment, one of
+  them sees an error instead of a message (UNIQUE constraint race, #32).
 
 ## Tech stack
 
