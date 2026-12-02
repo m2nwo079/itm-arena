@@ -2,8 +2,9 @@ from dataclasses import dataclass
 
 import streamlit as st
 
-_USER_ID_KEY = "user_id"
-_NICKNAME_KEY = "nickname"
+# One prefixed key, so a widget such as text_input(key="nickname") on another
+# screen cannot overwrite the logged-in user (#36 review)
+CURRENT_USER_KEY = "itm_arena_current_user"
 
 
 @dataclass(frozen=True)
@@ -13,17 +14,13 @@ class CurrentUser:
 
 
 def log_in(user_id: int, nickname: str) -> None:
-    st.session_state[_USER_ID_KEY] = user_id
-    st.session_state[_NICKNAME_KEY] = nickname
+    st.session_state[CURRENT_USER_KEY] = CurrentUser(user_id, nickname)
 
 
 def log_out() -> None:
-    st.session_state.pop(_USER_ID_KEY, None)
-    st.session_state.pop(_NICKNAME_KEY, None)
+    st.session_state.pop(CURRENT_USER_KEY, None)
 
 
 def current_user() -> CurrentUser | None:
     # Other screens call this to find out who is logged in
-    if _USER_ID_KEY not in st.session_state:
-        return None
-    return CurrentUser(st.session_state[_USER_ID_KEY], st.session_state[_NICKNAME_KEY])
+    return st.session_state.get(CURRENT_USER_KEY)

@@ -23,7 +23,7 @@ def validate_nickname(nickname: str) -> list[ValidationError]:
         ValidationError(
             code="INVALID_NICKNAME_FORMAT",
             position=None,
-            message="Nickname must be 2 to 12 Korean letters, English letters, or digits.",
+            message="Nickname must be 2 to 12 complete Korean syllables, English letters, or digits.",
         )
     ]
 
