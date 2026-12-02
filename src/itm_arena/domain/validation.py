@@ -1,4 +1,6 @@
-from itm_arena.domain.types import QuizDraft, ValidationError
+import unicodedata
+
+from itm_arena.domain.types import QuestionDraft, QuizDraft, ValidationError
 
 QUESTION_COUNT = 10
 CHOICE_COUNT = 4
@@ -6,7 +8,37 @@ MAX_QUESTION_LENGTH = 100
 MAX_CHOICE_LENGTH = 50
 
 
+def clean_text(value: str) -> str:
+    # NFC first, so Korean typed in decomposed form (NFD) counts and compares
+    # the same as normal text, matching how nicknames are handled in #31
+    return unicodedata.normalize("NFC", value).strip()
+
+
+def normalize_quiz(draft: QuizDraft) -> QuizDraft:
+    """Return a copy of the draft with every question and choice cleaned.
+
+    The quiz creation screen (#11) should call this first, then validate the
+    result, and save that same cleaned draft. That way the stored text is
+    exactly the text that passed the length and duplicate checks.
+    """
+    return QuizDraft(
+        questions=[
+            QuestionDraft(
+                text=clean_text(question.text),
+                choices=[clean_text(choice) for choice in question.choices],
+                answer_index=question.answer_index,
+            )
+            for question in draft.questions
+        ]
+    )
+
+
 def validate_quiz(draft: QuizDraft) -> list[ValidationError]:
+    """Return every problem in the draft, or an empty list if it is valid.
+
+    Text is cleaned with clean_text before checking. Save the draft returned
+    by normalize_quiz, not the raw input, so the saved text matches.
+    """
     # Collect every problem instead of stopping at the first one,
     # so the creation screen can show all of them together
     errors: list[ValidationError] = []
@@ -26,7 +58,7 @@ def validate_quiz(draft: QuizDraft) -> list[ValidationError]:
     # Positions are 1-based to match the question numbers users see
     for position, question in enumerate(draft.questions, start=1):
         # Trim first, so whitespace-only text counts as empty
-        text = question.text.strip()
+        text = clean_text(question.text)
         if not text:
             errors.append(
                 ValidationError("EMPTY_QUESTION", position, "Question is empty")
@@ -40,10 +72,21 @@ def validate_quiz(draft: QuizDraft) -> list[ValidationError]:
                 )
             )
 
+        # The database stores exactly four choices per question
+        if len(question.choices) != CHOICE_COUNT:
+            errors.append(
+                ValidationError(
+                    "CHOICE_COUNT",
+                    position,
+                    f"A question needs exactly {CHOICE_COUNT} choices, "
+                    f"got {len(question.choices)}",
+                )
+            )
+
         seen_choices: set[str] = set()
         duplicate_found = False
         for choice in question.choices:
-            choice_text = choice.strip()
+            choice_text = clean_text(choice)
             if not choice_text:
                 errors.append(
                     ValidationError("EMPTY_CHOICE", position, "A choice is empty")

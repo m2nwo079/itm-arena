@@ -1,5 +1,9 @@
+import unicodedata
+
+from itm_arena.db import models
+from itm_arena.domain import validation
 from itm_arena.domain.types import QuestionDraft, QuizDraft
-from itm_arena.domain.validation import validate_quiz
+from itm_arena.domain.validation import normalize_quiz, validate_quiz
 
 
 def valid_question(n=1):
@@ -124,6 +128,20 @@ def test_two_empty_choices_are_not_reported_as_duplicates():
     ]
 
 
+# CHOICE_COUNT
+
+
+def test_three_choices_returns_choice_count():
+    # answer_index 3 is in range, so only the missing choice is reported
+    question = QuestionDraft(text="Q?", choices=["A", "B", "C"], answer_index=3)
+    assert codes(validate_quiz(quiz_with(question, 4))) == [("CHOICE_COUNT", 4)]
+
+
+def test_five_choices_returns_choice_count():
+    question = QuestionDraft(text="Q?", choices=["A", "B", "C", "D", "E"], answer_index=0)
+    assert codes(validate_quiz(quiz_with(question))) == [("CHOICE_COUNT", 1)]
+
+
 # INVALID_ANSWER
 
 
@@ -159,3 +177,57 @@ def test_returns_all_errors_at_once():
         ("CHOICE_TOO_LONG", 2),
         ("INVALID_ANSWER", 2),
     ]
+
+
+# Unicode normalization
+
+
+def test_decomposed_korean_choice_is_counted_after_nfc():
+    # 17 syllables become 51 code points in NFD, but only 17 in NFC
+    choice = unicodedata.normalize("NFD", "각" * 17)
+    assert len(choice) == 51
+    question = QuestionDraft(text="Q?", choices=[choice, "B", "C", "D"], answer_index=0)
+    assert validate_quiz(quiz_with(question)) == []
+
+
+def test_nfc_and_nfd_forms_are_duplicates():
+    nfc = unicodedata.normalize("NFC", "민우")
+    nfd = unicodedata.normalize("NFD", "민우")
+    question = QuestionDraft(text="Q?", choices=[nfc, nfd, "C", "D"], answer_index=0)
+    assert codes(validate_quiz(quiz_with(question))) == [("DUPLICATE_CHOICE", 1)]
+
+
+# normalize_quiz
+
+
+def test_normalize_quiz_trims_and_applies_nfc():
+    nfd = unicodedata.normalize("NFD", "민우")
+    raw = QuizDraft(
+        questions=[
+            QuestionDraft(text="  Q?  ", choices=[f" {nfd} ", "B ", " C", "D"], answer_index=2)
+        ]
+    )
+    cleaned = normalize_quiz(raw).questions[0]
+    assert cleaned.text == "Q?"
+    assert cleaned.choices == [unicodedata.normalize("NFC", "민우"), "B", "C", "D"]
+    assert cleaned.answer_index == 2
+
+
+def test_normalized_text_stays_within_the_limit_that_was_checked():
+    # 100 characters with spaces around passes, and is saved as 100 characters
+    raw = quiz_with(
+        QuestionDraft(text="  " + "a" * 100 + "  ", choices=["A", "B", "C", "D"], answer_index=0)
+    )
+    cleaned = normalize_quiz(raw)
+    assert validate_quiz(cleaned) == []
+    assert len(cleaned.questions[0].text) == 100
+
+
+# Constants shared with the database layer
+
+
+def test_limits_match_the_database_models():
+    assert validation.QUESTION_COUNT == models.QUESTION_COUNT
+    assert validation.CHOICE_COUNT == models.CHOICE_COUNT
+    assert validation.MAX_QUESTION_LENGTH == models.QUESTION_TEXT_MAX_LENGTH
+    assert validation.MAX_CHOICE_LENGTH == models.CHOICE_MAX_LENGTH
