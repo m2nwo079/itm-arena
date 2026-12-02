@@ -6,9 +6,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from itm_arena.ui.current_user import CurrentUser
 from itm_arena.ui.screens import my_quiz, quiz_create, quiz_list, quiz_solve, ranking
-
-SELECTED_QUIZ_KEY = "itm_arena_selected_quiz_id"
-_PAGES_KEY = "itm_arena_pages_by_path"
+from itm_arena.ui.selection import remember_pages
 
 Render = Callable[[sessionmaker[Session], CurrentUser], None]
 
@@ -18,7 +16,7 @@ class Screen:
     url_path: str
     title: str
     render: Render
-    # Hidden screens need a selected quiz, so they are opened with open_quiz
+    # Hidden screens need a selected quiz, so they are opened with selection.open_quiz
     hidden: bool = False
 
 
@@ -44,18 +42,8 @@ def build_pages(factory: sessionmaker[Session], user: CurrentUser) -> list:
         )
         for index, screen in enumerate(SCREENS)
     ]
-    st.session_state[_PAGES_KEY] = {screen.url_path: page for screen, page in zip(SCREENS, pages)}
+    remember_pages({screen.url_path: page for screen, page in zip(SCREENS, pages)})
     return pages
-
-
-def open_quiz(quiz_id: int, url_path: str) -> None:
-    # For example, the quiz list calls open_quiz(quiz.id, "solve")
-    st.session_state[SELECTED_QUIZ_KEY] = quiz_id
-    st.switch_page(st.session_state[_PAGES_KEY][url_path])
-
-
-def selected_quiz_id() -> int | None:
-    return st.session_state.get(SELECTED_QUIZ_KEY)
 
 
 def _bind(render: Render, factory: sessionmaker[Session], user: CurrentUser) -> Callable[[], None]:

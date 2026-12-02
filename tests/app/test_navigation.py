@@ -5,7 +5,9 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from itm_arena.ui import navigation
-from itm_arena.ui.navigation import SCREENS, Screen, open_quiz, selected_quiz_id
+from itm_arena.ui.navigation import SCREENS, Screen
+from itm_arena.ui.resources import DATABASE_URL_ENV
+from itm_arena.ui.selection import open_quiz, selected_quiz_id
 from itm_arena.ui.resources import DATABASE_URL_ENV
 
 APP_PATH = str(Path(__file__).resolve().parents[2] / "app.py")
