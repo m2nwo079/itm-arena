@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from itm_arena.ui.current_user import CurrentUser
 from itm_arena.ui.screens import my_quiz, quiz_create, quiz_list, quiz_solve, ranking
 
-SELECTED_QUIZ_KEY = "selected_quiz_id"
-_PAGES_KEY = "_pages_by_path"
+SELECTED_QUIZ_KEY = "itm_arena_selected_quiz_id"
+_PAGES_KEY = "itm_arena_pages_by_path"
 
 Render = Callable[[sessionmaker[Session], CurrentUser], None]
 
