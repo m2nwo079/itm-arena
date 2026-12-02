@@ -54,6 +54,10 @@ class QuizRepository:
         """The owner's only quiz, hidden or not, or None if they have none."""
         return self._session.scalar(select(Quiz).where(Quiz.owner_id == owner_id))
 
+    def get(self, quiz_id: int) -> Quiz | None:
+        """One quiz by id, hidden or not, or None if there is no such quiz."""
+        return self._session.get(Quiz, quiz_id)
+
     def create_with_questions(
         self, *, owner_id: int, title: str, draft: QuizDraft
     ) -> Quiz:

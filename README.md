@@ -80,15 +80,14 @@ ITM Arena is in early development.
 - Core logic such as input validation, grading, and ranking is being
   added step by step, so most planned features are not usable yet.
 - Demo mode with sample quizzes is not available yet (#2).
-- Tests run locally with pytest. Automated checks with GitHub Actions are
-  not set up yet (#8).
-- The online version is not deployed yet (#14).
+- There is no online version. Deployment was dropped from the scope (#14),
+  so the app runs locally only.
 - If two people sign up with the same nickname at the same moment, one of
   them sees an error instead of a message (UNIQUE constraint race, #32).
 
 ## Tech stack
 
-Python, Streamlit, SQLAlchemy, PostgreSQL (Neon), SQLite (demo mode)
+Python, Streamlit, SQLAlchemy, SQLite, pytest, GitHub Actions (CI)
 
 ## License
 
