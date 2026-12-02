@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from itm_arena.ui.current_user import CURRENT_USER_KEY
 from itm_arena.ui.entry import remaining_minutes
 from itm_arena.ui.resources import DATABASE_URL_ENV
 
@@ -33,16 +34,16 @@ def sidebar_text(at):
 def test_entry_screen_is_shown_first(app):
     assert not app.exception
     assert app.text_input(key="entry_nickname") is not None
-    assert "user_id" not in app.session_state
+    assert CURRENT_USER_KEY not in app.session_state
 
 
 def test_invalid_nickname_shows_format_error(app):
     submit(app, "a", "1234")
 
     assert [error.value for error in app.error] == [
-        "Nickname must be 2 to 12 Korean letters, English letters, or digits."
+        "Nickname must be 2 to 12 complete Korean syllables, English letters, or digits."
     ]
-    assert "user_id" not in app.session_state
+    assert CURRENT_USER_KEY not in app.session_state
 
 
 def test_invalid_pin_shows_format_error(app):
@@ -55,7 +56,7 @@ def test_new_nickname_logs_in_and_shows_sidebar(app):
     submit(app, "Minwoo", "1234")
 
     assert not app.exception
-    assert app.session_state["nickname"] == "Minwoo"
+    assert app.session_state[CURRENT_USER_KEY].nickname == "Minwoo"
     assert "Minwoo" in sidebar_text(app)
 
 
@@ -65,7 +66,7 @@ def test_existing_nickname_with_correct_pin_logs_in(app):
 
     submit(app, "minwoo", "1234")
 
-    assert app.session_state["nickname"] == "Minwoo"
+    assert app.session_state[CURRENT_USER_KEY].nickname == "Minwoo"
 
 
 def test_wrong_pin_shows_error(app):
@@ -78,7 +79,7 @@ def test_wrong_pin_shows_error(app):
         "Incorrect PIN. If this is your first visit, "
         "this nickname is already taken; please choose another one."
     ]
-    assert "user_id" not in app.session_state
+    assert CURRENT_USER_KEY not in app.session_state
 
 
 def test_fifth_wrong_pin_shows_lock_message(app):
@@ -95,20 +96,20 @@ def test_fifth_wrong_pin_shows_lock_message(app):
 
 def test_spaces_around_the_nickname_are_ignored(app):
     submit(app, " Minwoo ", "1234")
-    assert app.session_state["nickname"] == "Minwoo"
+    assert app.session_state[CURRENT_USER_KEY].nickname == "Minwoo"
     app.sidebar.button(key="logout").click().run()
 
     submit(app, "Minwoo  ", "1234")
 
-    assert app.session_state["nickname"] == "Minwoo"
-    
+    assert app.session_state[CURRENT_USER_KEY].nickname == "Minwoo"
+
 
 def test_logout_returns_to_entry_screen(app):
     submit(app, "Minwoo", "1234")
 
     app.sidebar.button(key="logout").click().run()
 
-    assert "user_id" not in app.session_state
+    assert CURRENT_USER_KEY not in app.session_state
     assert app.text_input(key="entry_nickname") is not None
 
 
@@ -125,3 +126,24 @@ def test_remaining_minutes_rounds_up(remaining, expected):
     now = datetime(2026, 11, 30, 12, 0, tzinfo=timezone.utc)
 
     assert remaining_minutes(now + remaining, now) == expected
+
+
+def test_widget_keys_cannot_overwrite_the_logged_in_user():
+    def script():
+        import streamlit as st
+
+        from itm_arena.ui.current_user import current_user, log_in
+
+        if current_user() is None:
+            log_in(7, "Minwoo")
+        st.text_input("Search", key="nickname")
+        st.text_input("Number", key="user_id")
+        user = current_user()
+        st.write(f"{user.user_id} {user.nickname}")
+
+    at = AppTest.from_function(script, default_timeout=10)
+    at.run()
+    at.text_input(key="nickname").input("Seokhyun").run()
+    at.text_input(key="user_id").input("99").run()
+
+    assert at.markdown[-1].value == "7 Minwoo"
