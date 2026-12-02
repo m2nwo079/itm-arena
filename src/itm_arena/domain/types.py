@@ -62,3 +62,23 @@ class GradeResult:
     score: int
     # question_id -> True if the submitted answer was correct
     correct_by_question: dict[int, bool]
+
+
+@dataclass(frozen=True)
+class QuestionResult:
+    # One question of a saved attempt, as the result screen shows it (#12)
+    position: int
+    text: str
+    choices: list[str]
+    # Zero-based indexes, like answer_index and selected_index
+    selected_index: int
+    correct_index: int
+    is_correct: bool
+
+
+@dataclass(frozen=True)
+class AttemptResult:
+    # A saved attempt with its correct answers, given out only after submitting (#12)
+    score: int
+    # In question order, positions 1 to 10
+    questions: list[QuestionResult]

@@ -1,4 +1,4 @@
-"""Service tests for quiz creation and solving rules (#7)."""
+"""Service tests for quiz creation and solving rules (#7) and attempt results (#12)."""
 
 import pytest
 from sqlalchemy import func, select
@@ -20,7 +20,12 @@ from itm_arena.domain.errors import (
     QuizAlreadyExistsError,
 )
 from itm_arena.domain.types import QuestionDraft, QuizDraft, SubmittedAnswer
-from itm_arena.services.quizzes import create_quiz, start_attempt, submit_attempt
+from itm_arena.services.quizzes import (
+    attempt_result,
+    create_quiz,
+    start_attempt,
+    submit_attempt,
+)
 
 
 @pytest.fixture
@@ -212,3 +217,76 @@ def test_invalid_submission_saves_nothing(factory, setup):
         submit_attempt(factory, quiz_id, solver_id, answers_with(views, 10)[:9])
     assert count(factory, Attempt) == 0
     assert count(factory, AttemptAnswer) == 0
+
+
+# Showing the result
+
+def make_varied_draft():
+    # Question at position p has its correct answer at (p - 1) % 4
+    return QuizDraft(
+        questions=[
+            QuestionDraft(text=f"Q{i + 1}", choices=["a", "b", "c", "d"], answer_index=i % 4)
+            for i in range(10)
+        ]
+    )
+
+
+def test_result_is_none_before_submitting(factory, setup):
+    quiz_id, _, solver_id = setup
+    start_attempt(factory, quiz_id, solver_id)
+    assert attempt_result(factory, quiz_id, solver_id) is None
+
+
+def test_result_shows_each_question_with_the_chosen_and_correct_answer(factory, setup):
+    _, _, solver_id = setup
+    owner_id = add_user(factory, "hana")
+    quiz_id = create_quiz(factory, owner_id, "hana", make_varied_draft())
+    views = start_attempt(factory, quiz_id, solver_id)
+    # Right on the first six questions, one choice off on the last four
+    answers = [
+        SubmittedAnswer(
+            question_id=view.question_id,
+            selected_index=(view.position - 1) % 4 if view.position <= 6 else view.position % 4,
+        )
+        for view in views
+    ]
+    submit_attempt(factory, quiz_id, solver_id, answers)
+
+    result = attempt_result(factory, quiz_id, solver_id)
+
+    assert result is not None
+    assert result.score == 6
+    assert [q.position for q in result.questions] == list(range(1, 11))
+    assert [q.text for q in result.questions] == [f"Q{p}" for p in range(1, 11)]
+    assert [q.correct_index for q in result.questions] == [(p - 1) % 4 for p in range(1, 11)]
+    assert [q.selected_index for q in result.questions] == [
+        (p - 1) % 4 if p <= 6 else p % 4 for p in range(1, 11)
+    ]
+    assert [q.is_correct for q in result.questions] == [True] * 6 + [False] * 4
+
+
+def test_result_is_the_same_when_opened_again(factory, setup):
+    quiz_id, _, solver_id = setup
+    views = start_attempt(factory, quiz_id, solver_id)
+    submit_attempt(factory, quiz_id, solver_id, answers_with(views, 7))
+    assert attempt_result(factory, quiz_id, solver_id) == attempt_result(
+        factory, quiz_id, solver_id
+    )
+
+
+def test_result_belongs_only_to_the_solver(factory, setup):
+    quiz_id, owner_id, solver_id = setup
+    other_id = add_user(factory, "suk")
+    views = start_attempt(factory, quiz_id, solver_id)
+    submit_attempt(factory, quiz_id, solver_id, answers_with(views, 10))
+    assert attempt_result(factory, quiz_id, other_id) is None
+    assert attempt_result(factory, quiz_id, owner_id) is None
+
+
+def test_result_of_a_hidden_quiz_is_refused(factory, setup):
+    quiz_id, _, solver_id = setup
+    views = start_attempt(factory, quiz_id, solver_id)
+    submit_attempt(factory, quiz_id, solver_id, answers_with(views, 10))
+    hide(factory, quiz_id, by_reports=True)
+    with pytest.raises(HiddenQuizError):
+        attempt_result(factory, quiz_id, solver_id)

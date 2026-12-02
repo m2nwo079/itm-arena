@@ -1,4 +1,4 @@
-"""Quiz creation and solving rules (#7).
+"""Quiz creation and solving rules (#7), and the result of a saved attempt (#12).
 
 One quiz per user, no solving your own quiz, and one attempt per quiz. The
 checks here give a clear error first; the UNIQUE constraints in the database
@@ -19,7 +19,14 @@ from itm_arena.domain.errors import (
     QuizAlreadyExistsError,
 )
 from itm_arena.domain.grading import grade_submission
-from itm_arena.domain.types import GradeResult, QuestionView, QuizDraft, SubmittedAnswer
+from itm_arena.domain.types import (
+    AttemptResult,
+    GradeResult,
+    QuestionResult,
+    QuestionView,
+    QuizDraft,
+    SubmittedAnswer,
+)
 
 
 def quiz_title(nickname: str) -> str:
@@ -81,11 +88,46 @@ def submit_attempt(
         return result
 
 
-def _check_can_solve(session: Session, quiz_id: int, solver_id: int) -> Quiz:
+def attempt_result(
+    factory: sessionmaker[Session], quiz_id: int, solver_id: int
+) -> AttemptResult | None:
+    # The solver's saved attempt with the correct answers, or None before they submit
+    with session_scope(factory) as session:
+        _get_visible_quiz(session, quiz_id)
+        attempts = AttemptRepository(session)
+        attempt = attempts.get_for_solver(quiz_id, solver_id)
+        if attempt is None:
+            # The correct answers stay on the server until the attempt is saved
+            return None
+        quizzes = QuizRepository(session)
+        correct = {key.question_id: key.answer_index for key in quizzes.list_answer_keys(quiz_id)}
+        chosen = {answer.question_id: answer for answer in attempts.list_answers(attempt.id)}
+        return AttemptResult(
+            score=attempt.score,
+            questions=[
+                QuestionResult(
+                    position=view.position,
+                    text=view.text,
+                    choices=view.choices,
+                    selected_index=chosen[view.question_id].selected_index,
+                    correct_index=correct[view.question_id],
+                    is_correct=chosen[view.question_id].is_correct,
+                )
+                for view in quizzes.list_question_views(quiz_id)
+            ],
+        )
+
+
+def _get_visible_quiz(session: Session, quiz_id: int) -> Quiz:
     quiz = QuizRepository(session).get(quiz_id)
     if quiz is None or not quiz.is_visible:
         # A missing quiz looks the same as a hidden one to the user, as in #15
         raise HiddenQuizError("This quiz is not available.")
+    return quiz
+
+
+def _check_can_solve(session: Session, quiz_id: int, solver_id: int) -> Quiz:
+    quiz = _get_visible_quiz(session, quiz_id)
     if quiz.owner_id == solver_id:
         raise OwnQuizError("You cannot solve your own quiz.")
     if AttemptRepository(session).has_attempted(quiz_id, solver_id):
