@@ -82,6 +82,8 @@ ITM Arena is in early development.
 - Demo mode with sample quizzes is not available yet (#2).
 - There is no online version. Deployment was dropped from the scope (#14),
   so the app runs locally only.
+- If two people sign up with the same nickname at the same moment, one of
+  them sees an error instead of a message (UNIQUE constraint race, #32).
 
 ## Tech stack
 
