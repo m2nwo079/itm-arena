@@ -335,3 +335,10 @@ def test_a_rejected_duplicate_leaves_the_counter_alone(factory):
     with factory() as session:
         assert session.get(Quiz, quiz_id).report_count == 1
         assert ReportRepository(session).count(quiz_id) == 1
+
+
+def test_get_returns_the_quiz_or_none(session):
+    quiz = add_quiz(session)
+    quizzes = QuizRepository(session)
+    assert quizzes.get(quiz.id) is quiz
+    assert quizzes.get(quiz.id + 1) is None
