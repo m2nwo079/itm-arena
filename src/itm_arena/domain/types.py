@@ -31,8 +31,31 @@ class SubmittedAnswer:
     selected_index: int
 
 
+# Every code a ValidationError can carry, and the module that produces it.
+# Add a new code here in the same pull request that starts using it.
+#   QUESTION_COUNT, EMPTY_QUESTION, QUESTION_TOO_LONG, CHOICE_COUNT,
+#   EMPTY_CHOICE, CHOICE_TOO_LONG, DUPLICATE_CHOICE, INVALID_ANSWER: validation.py (#3)
+#   INVALID_PIN_FORMAT: pin.py (#5)
+#   INVALID_NICKNAME_FORMAT: nickname.py (#31)
+VALIDATION_ERROR_CODES = frozenset(
+    {
+        "QUESTION_COUNT",
+        "EMPTY_QUESTION",
+        "QUESTION_TOO_LONG",
+        "CHOICE_COUNT",
+        "EMPTY_CHOICE",
+        "CHOICE_TOO_LONG",
+        "DUPLICATE_CHOICE",
+        "INVALID_ANSWER",
+        "INVALID_PIN_FORMAT",
+        "INVALID_NICKNAME_FORMAT",
+    }
+)
+
+
 @dataclass(frozen=True)
 class ValidationError:
+    # One of VALIDATION_ERROR_CODES
     code: str
     # Question number from 1 to 10, or None for quiz-level errors
     position: int | None
