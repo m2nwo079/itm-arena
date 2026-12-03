@@ -80,8 +80,9 @@ personal information.
 - Do not include sensitive information about yourself, such as your phone
   number, student ID, address, or account details.
 - Never share your PIN or ask others for theirs.
-- Report quizzes that break these rules to the maintainer at
-  m2nwo079@seoultech.ac.kr.
+- Report quizzes that break these rules with the report feature in the
+  app. A quiz is hidden once three different users report it. You can
+  also contact the maintainer at m2nwo079@seoultech.ac.kr.
 
 ## Attribution
 
