@@ -105,3 +105,16 @@ class AttemptResult:
     score: int
     # In question order, positions 1 to 10
     questions: list[QuestionResult]
+
+
+@dataclass(frozen=True)
+class MyQuizView:
+    # The owner's own quiz as the management screen shows it (#13)
+    quiz_id: int
+    title: str
+    hidden_by_owner: bool
+    # Hidden after three reports, which the owner cannot undo
+    hidden_by_reports: bool
+    report_count: int
+    attempt_count: int
+    

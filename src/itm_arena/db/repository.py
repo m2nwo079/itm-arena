@@ -173,6 +173,28 @@ class AttemptRepository:
         return list(self._session.scalars(statement))
 
 
+    def list_scores(self, quiz_id: int) -> list[tuple[str, int]]:
+        """Nickname and score of every attempt on one quiz, for ranking (#13).
+
+        The order is left to the ranking calculation (#6), which sorts by
+        score and settles ties itself.
+        """
+        statement = (
+            select(User.nickname, Attempt.score)
+            .join(User, User.id == Attempt.solver_id)
+            .where(Attempt.quiz_id == quiz_id)
+        )
+        return [
+            (nickname, score)
+            for nickname, score in self._session.execute(statement).all()
+        ]
+
+    def count_for_quiz(self, quiz_id: int) -> int:
+        """How many people have solved this quiz."""
+        statement = select(func.count(Attempt.id)).where(Attempt.quiz_id == quiz_id)
+        return self._session.scalar(statement) or 0
+
+
 class ReportRepository:
     def __init__(self, session: Session) -> None:
         self._session = session

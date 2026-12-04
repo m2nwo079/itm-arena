@@ -74,6 +74,22 @@ def submission(session, quiz, selected_index=0):
     ]
 
 
+def solve(session, quiz, nickname, score):
+    """One attempt on a quiz, scored the way the test needs it."""
+    solver = add_user(session, nickname)
+    answers = submission(session, quiz)
+    correct = {
+        answer.question_id: number < score
+        for number, answer in enumerate(answers)
+    }
+    return AttemptRepository(session).add_with_answers(
+        quiz_id=quiz.id,
+        solver_id=solver.id,
+        answers=answers,
+        result=GradeResult(score=score, correct_by_question=correct),
+    )
+
+
 ### about UserRepository
 
 def test_add_gives_the_user_an_id(session):
@@ -244,6 +260,47 @@ def test_one_bad_answer_rolls_back_the_whole_attempt(factory):
     with factory() as session:
         assert session.scalars(select(Attempt)).all() == []
         assert session.scalars(select(AttemptAnswer)).all() == []
+
+
+def test_list_scores_gives_each_solver_with_their_nickname(session):
+    quiz = add_quiz(session)
+    solve(session, quiz, "jun", 7)
+    solve(session, quiz, "mira", 10)
+
+    scores = AttemptRepository(session).list_scores(quiz.id)
+
+    # The order is the ranking's job, so compare without it
+    assert sorted(scores) == [("jun", 7), ("mira", 10)]
+
+
+def test_list_scores_leaves_out_other_quizzes(session):
+    mine = add_quiz(session, "mina")
+    theirs = add_quiz(session, "sora")
+    solve(session, mine, "jun", 7)
+    solve(session, theirs, "mira", 3)
+
+    assert AttemptRepository(session).list_scores(mine.id) == [("jun", 7)]
+
+
+def test_list_scores_is_empty_until_someone_solves(session):
+    quiz = add_quiz(session)
+
+    assert AttemptRepository(session).list_scores(quiz.id) == []
+
+
+def test_count_for_quiz_counts_people_not_answers(session):
+    quiz = add_quiz(session)
+    solve(session, quiz, "jun", 7)
+    solve(session, quiz, "mira", 10)
+
+    # Two attempts of ten answers each
+    assert AttemptRepository(session).count_for_quiz(quiz.id) == 2
+
+
+def test_count_for_quiz_is_zero_without_attempts(session):
+    quiz = add_quiz(session)
+
+    assert AttemptRepository(session).count_for_quiz(quiz.id) == 0
 
 
 ### about ReportRepository
