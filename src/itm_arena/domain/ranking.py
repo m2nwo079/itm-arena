@@ -1,7 +1,7 @@
 from itm_arena.domain.types import RankedEntry
 
 
-def rank_entries(entries: list[tuple[str, int]]) -> list[RankedEntry]:
+def rank_scores(entries: list[tuple[str, int]]) -> list[RankedEntry]:
      # Highest score first; ties use plain (case-sensitive) nickname order.
     ordered = sorted(entries, key=lambda entry: (-entry[1], entry[0]))
 
