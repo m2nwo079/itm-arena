@@ -30,6 +30,13 @@ def test_screen_paths_are_unique():
     assert len(paths) == len(set(paths))
 
 
+def test_sidebar_lists_only_built_screens():
+    # A placeholder screen must not ship in the sidebar; #47 adds "My quiz" back
+    visible = [screen.title for screen in SCREENS if not screen.hidden]
+
+    assert visible == ["Quizzes", "Make my quiz"]
+
+
 def test_quiz_list_is_shown_after_login(logged_in_app):
     assert not logged_in_app.exception
     assert [header.value for header in logged_in_app.header] == ["Quizzes"]
