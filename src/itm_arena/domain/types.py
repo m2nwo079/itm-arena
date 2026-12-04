@@ -31,8 +31,31 @@ class SubmittedAnswer:
     selected_index: int
 
 
+# Every code a ValidationError can carry, and the module that produces it.
+# Add a new code here in the same pull request that starts using it.
+#   QUESTION_COUNT, EMPTY_QUESTION, QUESTION_TOO_LONG, CHOICE_COUNT,
+#   EMPTY_CHOICE, CHOICE_TOO_LONG, DUPLICATE_CHOICE, INVALID_ANSWER: validation.py (#3)
+#   INVALID_PIN_FORMAT: pin.py (#5)
+#   INVALID_NICKNAME_FORMAT: nickname.py (#31)
+VALIDATION_ERROR_CODES = frozenset(
+    {
+        "QUESTION_COUNT",
+        "EMPTY_QUESTION",
+        "QUESTION_TOO_LONG",
+        "CHOICE_COUNT",
+        "EMPTY_CHOICE",
+        "CHOICE_TOO_LONG",
+        "DUPLICATE_CHOICE",
+        "INVALID_ANSWER",
+        "INVALID_PIN_FORMAT",
+        "INVALID_NICKNAME_FORMAT",
+    }
+)
+
+
 @dataclass(frozen=True)
 class ValidationError:
+    # One of VALIDATION_ERROR_CODES
     code: str
     # Question number from 1 to 10, or None for quiz-level errors
     position: int | None
@@ -65,6 +88,26 @@ class GradeResult:
 
 
 @dataclass(frozen=True)
+class QuestionResult:
+    # One question of a saved attempt, as the result screen shows it (#12)
+    position: int
+    text: str
+    choices: list[str]
+    # Zero-based indexes, like answer_index and selected_index
+    selected_index: int
+    correct_index: int
+    is_correct: bool
+
+
+@dataclass(frozen=True)
+class AttemptResult:
+    # A saved attempt with its correct answers, given out only after submitting (#12)
+    score: int
+    # In question order, positions 1 to 10
+    questions: list[QuestionResult]
+
+
+@dataclass(frozen=True)
 class MyQuizView:
     # The owner's own quiz as the management screen shows it (#13)
     quiz_id: int
@@ -74,3 +117,4 @@ class MyQuizView:
     hidden_by_reports: bool
     report_count: int
     attempt_count: int
+    
