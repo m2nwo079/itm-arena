@@ -11,7 +11,7 @@ def codes_used_in_sources() -> set[str]:
     # in every module so a service that builds one is checked too (#52)
     codes = set()
     for path in SOURCE_DIR.rglob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text())):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not (isinstance(node, ast.Call) and getattr(node.func, "id", None) == "ValidationError"):
                 continue
             arguments = list(node.args[:1]) + [kw.value for kw in node.keywords if kw.arg == "code"]
