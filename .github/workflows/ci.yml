@@ -37,7 +37,7 @@ jobs:
       - name: Show versions
         run: |
           python --version
-          pip show streamlit sqlalchemy psycopg pytest | grep -E "^(Name|Version)"
+          pip show streamlit sqlalchemy pytest | grep -E "^(Name|Version)"
 
       - name: Run tests
         run: pytest -q
