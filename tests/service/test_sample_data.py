@@ -13,7 +13,7 @@ from itm_arena.domain.nickname import validate_nickname
 from itm_arena.domain.pin import validate_pin
 from itm_arena.domain.validation import QUESTION_COUNT, normalize_quiz, validate_quiz
 from itm_arena.services.auth import EntryStatus, enter
-from itm_arena.services.moderation import list_visible_quizzes
+from itm_arena.services.moderation import list_visible_quizzes, set_hidden_by_owner
 from itm_arena.services.ranking import my_quiz, quiz_ranking
 from itm_arena.services.sample_data import (
     SAMPLE_ATTEMPTS,
@@ -92,4 +92,28 @@ def test_a_taken_nickname_with_another_pin_stops_the_seeding(factory):
         seed_sample_data(factory, NOW)
 
     assert list_visible_quizzes(factory) == []
+
+def test_running_it_twice_changes_nothing(factory):
+    first = seed_sample_data(factory, NOW)
+
+    second = seed_sample_data(factory, NOW)
+
+    assert first == SeedReport(users=4, quizzes=3, attempts=6)
+    assert second == SeedReport(users=0, quizzes=0, attempts=0)
+    assert len(list_visible_quizzes(factory)) == 3
+    owner = enter(factory, OWNERS[0], SAMPLE_PIN, NOW)
+    view = my_quiz(factory, owner.user_id)
+    assert [entry.score for entry in quiz_ranking(factory, view.quiz_id)] == [7, 7, 5]
+
+
+def test_a_hidden_quiz_does_not_stop_a_second_run(factory):
+    seed_sample_data(factory, NOW)
+    owner = enter(factory, OWNERS[0], SAMPLE_PIN, NOW)
+    view = my_quiz(factory, owner.user_id)
+    set_hidden_by_owner(factory, view.quiz_id, owner.user_id, True)
+
+    report = seed_sample_data(factory, NOW)
+
+    assert report == SeedReport(users=0, quizzes=0, attempts=0)
+    assert len(list_visible_quizzes(factory)) == 2
 

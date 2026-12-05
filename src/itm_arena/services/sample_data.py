@@ -1,7 +1,10 @@
 """Sample users, quizzes and attempts for a local demo (#54).
 
-Every nickname, question and answer here is invented. The nicknames are not
-the ones the team signs up with, so seeding never touches a real account.
+Create the sample users, quizzes and attempts through the services.
+
+Nothing here writes to the database directly, so every seeded row passed
+the same rules as a row typed into the app. Anything already there is
+left as it is, so running this twice changes nothing.
 """
 
 from dataclasses import dataclass
@@ -17,7 +20,14 @@ from itm_arena.domain.types import (
 )
 from itm_arena.domain.validation import CHOICE_COUNT, normalize_quiz, validate_quiz
 from itm_arena.services.auth import EntryStatus, enter
-from itm_arena.services.quizzes import create_quiz, start_attempt, submit_attempt
+from itm_arena.domain.errors import HiddenQuizError
+from itm_arena.services.quizzes import (
+    attempt_result,
+    create_quiz,
+    start_attempt,
+    submit_attempt,
+)
+from itm_arena.services.ranking import my_quiz
 
 SAMPLE_PIN = "1234"
 
@@ -136,7 +146,12 @@ def seed_sample_data(factory: sessionmaker[Session], now: datetime) -> SeedRepor
     drafts: dict[str, QuizDraft] = {}
     created_quizzes = 0
     for nickname, draft in SAMPLE_QUIZZES:
+        # The draft is needed either way, because the answers come from it
         drafts[nickname] = _checked(nickname, draft)
+        existing = my_quiz(factory, user_ids[nickname])
+        if existing is not None:
+            quiz_ids[nickname] = existing.quiz_id
+            continue
         quiz_ids[nickname] = create_quiz(
             factory, user_ids[nickname], nickname, drafts[nickname]
         )
@@ -146,8 +161,17 @@ def seed_sample_data(factory: sessionmaker[Session], now: datetime) -> SeedRepor
     for owner, solver, score in SAMPLE_ATTEMPTS:
         quiz_id = quiz_ids[owner]
         solver_id = user_ids[solver]
-        views = start_attempt(factory, quiz_id, solver_id)
-        submit_attempt(factory, quiz_id, solver_id, _pick(views, drafts[owner], score))
+        try:
+            if attempt_result(factory, quiz_id, solver_id) is not None:
+                continue
+            views = start_attempt(factory, quiz_id, solver_id)
+            submit_attempt(
+                factory, quiz_id, solver_id, _pick(views, drafts[owner], score)
+            )
+        except HiddenQuizError:
+            # Someone hid this quiz while using the app, and its attempts are
+            # already saved, so leave it alone instead of failing the run
+            continue
         created_attempts += 1
 
     return SeedReport(
