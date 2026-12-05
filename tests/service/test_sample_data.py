@@ -1,5 +1,10 @@
 """Checks on the sample data and on seeding it (#54)."""
 
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 from datetime import datetime, timezone
 
 import pytest
@@ -24,10 +29,12 @@ from itm_arena.services.sample_data import (
     SeedReport,
     seed_sample_data,
 )
+from itm_arena.ui.resources import DATABASE_URL_ENV
 
 OWNERS = [nickname for nickname, _ in SAMPLE_QUIZZES]
 NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
 
+SCRIPT = Path(__file__).resolve().parents[2] / "seed.py"
 
 @pytest.fixture
 def factory():
@@ -116,4 +123,24 @@ def test_a_hidden_quiz_does_not_stop_a_second_run(factory):
 
     assert report == SeedReport(users=0, quizzes=0, attempts=0)
     assert len(list_visible_quizzes(factory)) == 2
+
+def test_the_script_fills_the_database_it_is_pointed_at(tmp_path):
+    # Runs the real entry point twice, so this covers the override in
+    # ui/resources.py and the "already there" path across two processes
+    environment = dict(
+        os.environ, **{DATABASE_URL_ENV: f"sqlite+pysqlite:///{tmp_path / 'demo.db'}"}
+    )
+
+    first = subprocess.run(
+        [sys.executable, str(SCRIPT)], capture_output=True, text=True, env=environment
+    )
+    second = subprocess.run(
+        [sys.executable, str(SCRIPT)], capture_output=True, text=True, env=environment
+    )
+
+    assert first.returncode == 0, first.stderr
+    assert "Created 4 users, 3 quizzes and 6 attempts" in first.stdout
+    assert second.returncode == 0, second.stderr
+    assert "Sample data is already there." in second.stdout
+    assert (tmp_path / "demo.db").exists()
 
