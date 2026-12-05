@@ -1,17 +1,39 @@
-"""Checks on the sample data itself, with no database (#54)."""
+"""Checks on the sample data and on seeding it (#54)."""
 
+from datetime import datetime, timezone
+
+import pytest
+
+from itm_arena.db.session import (
+    create_session_factory,
+    create_sqlite_engine,
+    create_tables,
+)
 from itm_arena.domain.nickname import validate_nickname
 from itm_arena.domain.pin import validate_pin
 from itm_arena.domain.validation import QUESTION_COUNT, normalize_quiz, validate_quiz
+from itm_arena.services.auth import EntryStatus, enter
+from itm_arena.services.moderation import list_visible_quizzes
+from itm_arena.services.ranking import my_quiz, quiz_ranking
 from itm_arena.services.sample_data import (
     SAMPLE_ATTEMPTS,
+    SAMPLE_NICKNAMES,
     SAMPLE_PIN,
     SAMPLE_QUIZZES,
     SAMPLE_SOLVER,
+    SeedReport,
+    seed_sample_data,
 )
 
 OWNERS = [nickname for nickname, _ in SAMPLE_QUIZZES]
+NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
 
+
+@pytest.fixture
+def factory():
+    engine = create_sqlite_engine()
+    create_tables(engine)
+    return create_session_factory(engine)
 
 def test_every_sample_draft_passes_validation():
     # The seed script saves these through the same checks as the creation screen
@@ -34,4 +56,40 @@ def test_the_sample_attempts_follow_the_quiz_rules():
         assert solver != owner
         assert solver in OWNERS + [SAMPLE_SOLVER]
         assert 0 <= score <= QUESTION_COUNT
+
+def test_seeding_an_empty_database_creates_the_sample_data(factory):
+    report = seed_sample_data(factory, NOW)
+
+    assert report == SeedReport(users=4, quizzes=3, attempts=6)
+    assert len(list_visible_quizzes(factory)) == 3
+
+
+def test_the_first_quiz_has_a_tie_at_the_top(factory):
+    seed_sample_data(factory, NOW)
+    owner = enter(factory, OWNERS[0], SAMPLE_PIN, NOW)
+    view = my_quiz(factory, owner.user_id)
+
+    ranking = quiz_ranking(factory, view.quiz_id)
+
+    # Two solvers on 7 share rank 1, so the next one is rank 3
+    assert [entry.rank for entry in ranking] == [1, 1, 3]
+    assert [entry.score for entry in ranking] == [7, 7, 5]
+
+
+def test_every_sample_user_can_log_in_with_the_sample_pin(factory):
+    seed_sample_data(factory, NOW)
+
+    for nickname in SAMPLE_NICKNAMES:
+        result = enter(factory, nickname, SAMPLE_PIN, NOW)
+        assert result.status is EntryStatus.LOGGED_IN, nickname
+
+
+def test_a_taken_nickname_with_another_pin_stops_the_seeding(factory):
+    taken = SAMPLE_NICKNAMES[0]
+    enter(factory, taken, "9999", NOW)
+
+    with pytest.raises(RuntimeError, match=taken):
+        seed_sample_data(factory, NOW)
+
+    assert list_visible_quizzes(factory) == []
 

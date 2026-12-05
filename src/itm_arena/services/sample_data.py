@@ -4,7 +4,20 @@ Every nickname, question and answer here is invented. The nicknames are not
 the ones the team signs up with, so seeding never touches a real account.
 """
 
-from itm_arena.domain.types import QuestionDraft, QuizDraft
+from dataclasses import dataclass
+from datetime import datetime
+
+from sqlalchemy.orm import Session, sessionmaker
+
+from itm_arena.domain.types import (
+    QuestionDraft,
+    QuestionView,
+    QuizDraft,
+    SubmittedAnswer,
+)
+from itm_arena.domain.validation import CHOICE_COUNT, normalize_quiz, validate_quiz
+from itm_arena.services.auth import EntryStatus, enter
+from itm_arena.services.quizzes import create_quiz, start_attempt, submit_attempt
 
 SAMPLE_PIN = "1234"
 
@@ -76,6 +89,8 @@ SAMPLE_QUIZZES: list[tuple[str, QuizDraft]] = [
     ),
 ]
 
+SAMPLE_NICKNAMES = [nickname for nickname, _ in SAMPLE_QUIZZES] + [SAMPLE_SOLVER]
+
 # (quiz owner, solver, the score the solver should end with)
 SAMPLE_ATTEMPTS: list[tuple[str, str, int]] = [
     # 민유's quiz ends 7, 7, 5, which the ranking screen shows as ranks 1, 1, 3
@@ -86,3 +101,83 @@ SAMPLE_ATTEMPTS: list[tuple[str, str, int]] = [
     ("섭현", "빙화", 4),
     ("민구", "민유", 6),
 ]
+
+@dataclass(frozen=True)
+class SeedReport:
+    # How many rows this run created, not how many exist
+    users: int
+    quizzes: int
+    attempts: int
+
+
+def seed_sample_data(factory: sessionmaker[Session], now: datetime) -> SeedReport:
+    """Create the sample users, quizzes and attempts through the services.
+
+    Nothing here writes to the database directly, so every seeded row passed
+    the same rules as a row typed into the app. This expects a database that
+    does not hold the sample data yet; skipping what is there comes next.
+    """
+    user_ids: dict[str, int] = {}
+    created_users = 0
+    for nickname in SAMPLE_NICKNAMES:
+        result = enter(factory, nickname, SAMPLE_PIN, now)
+        if result.status is EntryStatus.CREATED:
+            created_users += 1
+        elif result.status is not EntryStatus.LOGGED_IN:
+            # Never try again: a second wrong PIN brings the account closer to
+            # the lockout in #5, and the nickname may belong to a real person
+            raise RuntimeError(
+                f'The nickname "{nickname}" belongs to someone with another PIN, '
+                "so no sample data was created. Change that name in sample_data.py."
+            )
+        user_ids[nickname] = result.user_id
+
+    quiz_ids: dict[str, int] = {}
+    drafts: dict[str, QuizDraft] = {}
+    created_quizzes = 0
+    for nickname, draft in SAMPLE_QUIZZES:
+        drafts[nickname] = _checked(nickname, draft)
+        quiz_ids[nickname] = create_quiz(
+            factory, user_ids[nickname], nickname, drafts[nickname]
+        )
+        created_quizzes += 1
+
+    created_attempts = 0
+    for owner, solver, score in SAMPLE_ATTEMPTS:
+        quiz_id = quiz_ids[owner]
+        solver_id = user_ids[solver]
+        views = start_attempt(factory, quiz_id, solver_id)
+        submit_attempt(factory, quiz_id, solver_id, _pick(views, drafts[owner], score))
+        created_attempts += 1
+
+    return SeedReport(
+        users=created_users, quizzes=created_quizzes, attempts=created_attempts
+    )
+
+
+def _checked(nickname: str, draft: QuizDraft) -> QuizDraft:
+    # The two calls the creation screen makes (#11), because create_quiz checks
+    # the one-quiz-per-user rule only and never looks at the questions
+    cleaned = normalize_quiz(draft)
+    errors = validate_quiz(cleaned)
+    if errors:
+        raise RuntimeError(
+            f'The sample quiz of "{nickname}" is not valid: {errors[0].message}'
+        )
+    return cleaned
+
+
+def _pick(
+    views: list[QuestionView], draft: QuizDraft, score: int
+) -> list[SubmittedAnswer]:
+    # The first `score` questions right and the rest wrong, so the scores in
+    # SAMPLE_ATTEMPTS are what the ranking screen ends up showing. A view
+    # never carries the answer, so it comes from the draft by position.
+    answers = []
+    for view in views:
+        correct = draft.questions[view.position - 1].answer_index
+        picked = correct if view.position <= score else (correct + 1) % CHOICE_COUNT
+        answers.append(
+            SubmittedAnswer(question_id=view.question_id, selected_index=picked)
+        )
+    return answers
