@@ -1,13 +1,13 @@
-from itm_arena.domain.ranking import rank_entries
+from itm_arena.domain.ranking import rank_scores
 from itm_arena.domain.types import RankedEntry
 
 
 def ranks(entries):
-    return [entry.rank for entry in rank_entries(entries)]
+    return [entry.rank for entry in rank_scores(entries)]
 
 
 def nicknames(entries):
-    return [entry.nickname for entry in rank_entries(entries)]
+    return [entry.nickname for entry in rank_scores(entries)]
 
 
 def test_tied_scores_share_rank_and_next_rank_is_skipped():
@@ -34,21 +34,21 @@ def test_same_rank_is_ordered_by_nickname():
 
 def test_input_order_does_not_matter():
     entries = [("amy", 10), ("ben", 10), ("cal", 8)]
-    assert rank_entries(list(reversed(entries))) == rank_entries(entries)
+    assert rank_scores(list(reversed(entries))) == rank_scores(entries)
 
 
 def test_empty_list():
-    assert rank_entries([]) == []
+    assert rank_scores([]) == []
 
 
 def test_single_entry():
     expected = [RankedEntry(rank=1, nickname="solo", score=7)]
-    assert rank_entries([("solo", 7)]) == expected
+    assert rank_scores([("solo", 7)]) == expected
 
 
 def test_all_tied():
     entries = [("cal", 5), ("amy", 5), ("ben", 5)]
-    assert rank_entries(entries) == [
+    assert rank_scores(entries) == [
         RankedEntry(rank=1, nickname="amy", score=5),
         RankedEntry(rank=1, nickname="ben", score=5),
         RankedEntry(rank=1, nickname="cal", score=5),
