@@ -24,7 +24,7 @@ def _render_quiz(
     # The questions and the answers are not shown here, only the title and the counts
     with st.container(border=True):
         st.markdown(f"**{view.title}**")
-        st.caption(f"Solved {view.attempt_count} times · {view.report_count} reports")
+        st.caption(f"Attempts {view.attempt_count} · Reports {view.report_count}")
         _render_status(view)
         _render_controls(factory, user, view)
 
@@ -38,6 +38,7 @@ def _render_status(view: MyQuizView) -> None:
         st.warning("You have hidden this quiz, so it is not in the quiz list.")
     if not view.hidden_by_owner and not view.hidden_by_reports:
         st.success("This quiz is in the quiz list.")
+
 
 def _render_controls(
     factory: sessionmaker[Session], user: CurrentUser, view: MyQuizView
