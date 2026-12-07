@@ -1,7 +1,7 @@
 name: CI
 
-# CI only checks the code. Deployment is handled by Streamlit Community Cloud
-# when a pull request is merged into main, so nothing here needs secrets.
+# CI only checks the code. The app runs locally and is not deployed (#14),
+# so nothing here needs secrets.
 on:
   push:
     branches: [main]

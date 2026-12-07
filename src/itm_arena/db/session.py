@@ -1,7 +1,7 @@
 """Engine, session factory and table creation.
 
-Only SQLite is set up here, which covers local demo mode and the tests. The
-deployed PostgreSQL (Neon) connection is wired up separately in issue #14.
+The app uses SQLite only: a local file when it runs, and an in-memory
+database in the tests. There is no deployed database (#14).
 """
 
 from collections.abc import Iterator

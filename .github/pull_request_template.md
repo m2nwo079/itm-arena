@@ -1,5 +1,9 @@
 ## Related issue
-<!-- "Closes #N" if this PR completes the issue, "Refs #N" if it only relates to it. -->
+<!--
+"Closes #N" if this PR completes the issue.
+"Refs #N" if it only relates to the issue.
+"None" only for changes without an issue.
+-->
 Closes #
 
 ## Summary

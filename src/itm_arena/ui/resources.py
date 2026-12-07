@@ -10,7 +10,7 @@ DEFAULT_DATABASE_URL = "sqlite+pysqlite:///itm_arena.db"
 
 
 def database_url() -> str:
-    # Tests point this at a temporary file; demo mode (#2) may change the default
+    # Tests point this at a temporary file; seed.py (#54) uses the same URL
     return os.environ.get(DATABASE_URL_ENV, DEFAULT_DATABASE_URL)
 
 
