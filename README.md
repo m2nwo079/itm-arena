@@ -64,6 +64,16 @@ Run the tests:
 
     pytest
 
+Create the sample data. This is optional, but it gives you something to
+look at on an empty database:
+
+    python seed.py
+
+It adds four fictional users, three quizzes, and six solved attempts,
+including one quiz where two scores tie. Every sample user signs in with
+the PIN 1234. Running it again changes nothing. The nicknames, questions,
+and answers are all invented.
+
 Run the app:
 
     streamlit run app.py
@@ -79,7 +89,8 @@ ITM Arena is in early development.
   built yet.
 - Core logic such as input validation, grading, and ranking is being
   added step by step, so most planned features are not usable yet.
-- Demo mode with sample quizzes is not available yet (#2).
+- Demo mode was dropped from the scope (#2). The sample data comes from
+  the seed script instead, which writes to the same local database.
 - There is no online version. Deployment was dropped from the scope (#14),
   so the app runs locally only.
 - If two people sign up with the same nickname at the same moment, one of
