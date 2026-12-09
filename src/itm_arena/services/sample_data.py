@@ -1,9 +1,10 @@
-"""
-    Create the sample users, quizzes and attempts through the services.
+"""Sample users, quizzes and attempts for a local demo (#54).
 
-    Nothing here writes to the database directly, so every seeded row passed
-    the same rules as a row typed into the app. Anything already there is
-    skipped, so running it again changes nothing.
+Create the sample users, quizzes and attempts through the services.
+
+Nothing here writes to the database directly, so every seeded row passed
+the same rules as a row typed into the app. Anything already there is
+left as it is, so running this twice changes nothing.
 """
 
 from dataclasses import dataclass
@@ -123,8 +124,8 @@ def seed_sample_data(factory: sessionmaker[Session], now: datetime) -> SeedRepor
     """Create the sample users, quizzes and attempts through the services.
 
     Nothing here writes to the database directly, so every seeded row passed
-    the same rules as a row typed into the app. This expects a database that
-    does not hold the sample data yet; skipping what is there comes next.
+    the same rules as a row typed into the app. Anything already there is
+    skipped, so running it again changes nothing.
     """
     user_ids: dict[str, int] = {}
     created_users = 0
