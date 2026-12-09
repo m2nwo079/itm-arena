@@ -22,11 +22,10 @@ class UtcDateTime(TypeDecorator):
     """A timestamp that is always handed back as an aware UTC datetime.
 
     SQLite has no timezone-aware type: it stores the text of the timestamp and
-    returns a naive datetime, while PostgreSQL returns an aware one. Comparing
-    a naive value with `datetime.now(timezone.utc)` raises TypeError, so the
-    login lockout check in #5 would work on the deployed database and fail in
-    demo mode and in CI. Normalising here keeps SQLite behaving like
-    PostgreSQL, and nothing above the database layer has to know about it.
+    returns a naive datetime. Comparing a naive value with
+    `datetime.now(timezone.utc)` raises TypeError, which would break the login
+    lockout check in #5. Normalising here hands back aware UTC values, so
+    nothing above the database layer has to know about it.
     """
 
     impl = DateTime(timezone=True)

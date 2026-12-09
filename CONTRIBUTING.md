@@ -48,11 +48,20 @@ pytest
 streamlit run app.py
 ```
 
-The app runs in demo mode by default: a local SQLite database with sample
-quizzes, so you never need a password or a database server to develop
-(demo mode itself arrives with issue #2). Online deployment is out of
-scope for this release, so demo mode is also how the app is run for the
-mid-term check and the final demonstration.
+The app runs locally against a SQLite file, `itm_arena.db`, created in the
+folder you start it from, so you never need a password or a database
+server. Online deployment is out of scope (#14).
+
+To try the app with data, run the seed script once:
+
+```bash
+python seed.py
+```
+
+It adds four invented users (PIN `1234`), three quizzes and a few attempts
+to the same database; running it again changes nothing. Delete
+`itm_arena.db` to start from an empty database, or set
+`ITM_ARENA_DATABASE_URL` to use a different file.
 
 Never commit secrets or local data. `.streamlit/secrets.toml`, `*.db`,
 and `.env` are listed in `.gitignore`; if you need a new secret, add its
@@ -62,6 +71,7 @@ and `.env` are listed in `.gitignore`; if you need a new secret, add its
 
 ```
 app.py                     Streamlit entry point
+seed.py                    sample data for local runs (#54)
 src/itm_arena/ui/          screens
 src/itm_arena/services/    auth, quiz and ranking services
 src/itm_arena/domain/      pure logic: types.py, errors.py, rules
@@ -84,9 +94,9 @@ Three conventions are easy to get wrong:
 
 - `answer_index` and `selected_index` are zero-based (`0`–`3`).
 - `position` is one-based (`1`–`10`).
-- Every timestamp is UTC. The database layer hands back timezone-aware
-  datetimes on both SQLite and PostgreSQL, so compare them with
-  `datetime.now(timezone.utc)` and never store local time.
+- Every timestamp is UTC. SQLite stores timestamps without a timezone, but
+  the database layer hands them back as timezone-aware UTC datetimes, so
+  compare them with `datetime.now(timezone.utc)` and never store local time.
 
 ## Working on an issue
 
@@ -158,16 +168,11 @@ Three conventions are easy to get wrong:
 - `tests/service/` — services against an in-memory SQLite database:
   duplicate attempts, solving your own quiz, a second quiz per user,
   reports and hiding.
-- `tests/app/` — screens driven by `streamlit.testing.v1.AppTest` in demo
-  mode.
+- `tests/app/` — screens driven by `streamlit.testing.v1.AppTest` against a
+  temporary SQLite file.
 
-Three test files still sit directly in `tests/`, from before this layout:
-`test_smoke.py`, and `test_grading.py` and `test_ranking.py` once #23 and #24
-are merged. #26 and #27 already use `tests/unit/` and `tests/service/`, so the
-proposal is to move those two into `tests/unit/` in a small follow-up and
-leave `test_smoke.py` where it is. If the team would rather drop the
-subfolders altogether, say so on this pull request and this section changes
-instead.
+`test_smoke.py` stays directly in `tests/`; it only checks that the package
+imports.
 
 Every change in behaviour arrives with a test. When you fix a bug, add the
 test that would have caught it.
