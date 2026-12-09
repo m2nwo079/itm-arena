@@ -31,10 +31,10 @@ def test_screen_paths_are_unique():
 
 
 def test_sidebar_lists_only_built_screens():
-    # A placeholder screen must not ship in the sidebar; #47 adds "My quiz" back
+    # Every visible screen is built; the hidden ones need a selected quiz
     visible = [screen.title for screen in SCREENS if not screen.hidden]
 
-    assert visible == ["Quizzes", "Make my quiz"]
+    assert visible == ["Quizzes", "Make my quiz", "My quiz"]
 
 
 def test_quiz_list_is_shown_after_login(logged_in_app):

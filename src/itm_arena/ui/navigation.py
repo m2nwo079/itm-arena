@@ -5,7 +5,7 @@ import streamlit as st
 from sqlalchemy.orm import Session, sessionmaker
 
 from itm_arena.ui.current_user import CurrentUser
-from itm_arena.ui.screens import quiz_create, quiz_list, quiz_solve, ranking
+from itm_arena.ui.screens import my_quiz, quiz_create, quiz_list, quiz_solve, ranking
 from itm_arena.ui.selection import remember_pages
 
 Render = Callable[[sessionmaker[Session], CurrentUser], None]
@@ -25,6 +25,7 @@ class Screen:
 SCREENS = [
     Screen("quizzes", "Quizzes", quiz_list.render),
     Screen("make", "Make my quiz", quiz_create.render),
+    Screen("my-quiz", "My quiz", my_quiz.render),
     Screen("solve", "Solve", quiz_solve.render, hidden=True),
     Screen("ranking", "Ranking", ranking.render, hidden=True),
 ]
