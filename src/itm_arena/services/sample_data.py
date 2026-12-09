@@ -1,10 +1,9 @@
-"""Sample users, quizzes and attempts for a local demo (#54).
+"""
+    Create the sample users, quizzes and attempts through the services.
 
-Create the sample users, quizzes and attempts through the services.
-
-Nothing here writes to the database directly, so every seeded row passed
-the same rules as a row typed into the app. Anything already there is
-left as it is, so running this twice changes nothing.
+    Nothing here writes to the database directly, so every seeded row passed
+    the same rules as a row typed into the app. Anything already there is
+    skipped, so running it again changes nothing.
 """
 
 from dataclasses import dataclass
